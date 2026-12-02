@@ -2,7 +2,16 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Rekam rapat, dapatkan transkrip dan notulen otomatis dengan AI.">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="NotaRapat">
 <title>NotaRapat AI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -24,11 +33,11 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:15px;line-height:1.55}
+body{-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom);background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:15px;line-height:1.55}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--brand)}
 .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
-header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header.top{position:sticky;top:0;padding-top:env(safe-area-inset-top);z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 header.top .wrap{display:flex;align-items:center;gap:12px;height:62px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;cursor:pointer}
 .logo .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand-2));display:grid;place-items:center;color:#fff}
@@ -122,6 +131,13 @@ audio{width:100%;margin-top:8px}
   .features{grid-template-columns:1fr 1fr}
   .rec-layout{grid-template-columns:1fr}
 }
+.wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.install{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-top:16px}
+.install img{width:44px;height:44px;border-radius:11px;flex:none}
+.install p{margin:0;font-size:13.5px;color:var(--muted)}
+.install b{color:var(--ink)}
+@media (max-width:860px){ .input,select.input,textarea.input,.search,#chatIn{font-size:16px} }
+@media (display-mode: standalone){ .only-browser{display:none!important} }
 @media (max-width:480px){ .features{grid-template-columns:1fr} .hide-sm{display:none} }
 @media print{
   header.top,.no-print,.tabs{display:none!important}
@@ -164,6 +180,12 @@ audio{width:100%;margin-top:8px}
       <div class="row" style="font-size:13px">☑️ Finalisasi materi iklan — <b>Rina</b> · Jumat</div>
       <div class="row" style="font-size:13px;margin-top:6px">⬜ Kirim laporan budget — <b>Andi</b> · Senin</div>
     </div>
+  </section>
+  <section class="card install hidden only-browser" id="installBox">
+    <img src="icons/icon-192.png" alt="">
+    <div style="flex:1"><b>Pasang NotaRapat di perangkat Anda</b><p id="installText">Buka lebih cepat dari layar utama, tampil layar penuh seperti aplikasi.</p></div>
+    <button class="btn primary sm" id="installBtn">Pasang</button>
+    <button class="btn ghost sm" onclick="dismissInstall()" aria-label="Tutup">✕</button>
   </section>
   <section class="features">
     <div class="card feature"><div class="ic">🎙️</div><h3>Rekam & transkrip live</h3><p>Transkripsi real-time Bahasa Indonesia & Inggris langsung di browser.</p></div>
@@ -603,8 +625,23 @@ async function askAI(){
 function openSettings(){$('sKey').value=ls.get('nr_key');$('sModel').value=ls.get('nr_model','claude-opus-5-5');$('sSttProv').value=ls.get('nr_stt_prov','groq');$('sSttKey').value=ls.get('nr_stt_key');$('settings').showModal()}
 function saveSettings(){ls.set('nr_key',$('sKey').value.trim());ls.set('nr_model',$('sModel').value);ls.set('nr_stt_prov',$('sSttProv').value);ls.set('nr_stt_key',$('sSttKey').value.trim());$('settings').close();toast('Pengaturan disimpan ✅')}
 
+/* ---------- PWA: offline + install ---------- */
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+const isStandalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let deferredPrompt=null;
+function showInstall(){ if(!isStandalone && ls.get('nr_install_dismissed')!=='1') $('installBox').classList.remove('hidden'); }
+function dismissInstall(){ $('installBox').classList.add('hidden'); ls.set('nr_install_dismissed','1'); }
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;showInstall()});
+window.addEventListener('appinstalled',()=>{$('installBox').classList.add('hidden');toast('NotaRapat terpasang ✅')});
+$('installBtn').onclick=async()=>{
+  if(deferredPrompt){ deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; $('installBox').classList.add('hidden'); }
+  else if(isIOS){ $('installText').innerHTML='Di Safari: ketuk tombol <b>Bagikan</b> <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> lalu pilih <b>Tambah ke Layar Utama</b>.'; $('installBtn').classList.add('hidden'); }
+};
+if(isIOS && !isStandalone) showInstall();
+
 window.addEventListener('beforeunload',e=>{if(isRecording){e.preventDefault();e.returnValue=''}});
-openDB().then(()=>go('home')).catch(()=>toast('Penyimpanan browser tidak tersedia.'));
+openDB().then(()=>go(new URLSearchParams(location.search).get('action')==='record'?'record':'home')).catch(()=>toast('Penyimpanan browser tidak tersedia.'));
 </script>
 </body>
 </html>
