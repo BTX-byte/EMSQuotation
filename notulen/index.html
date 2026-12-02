@@ -138,6 +138,7 @@ audio{width:100%;margin-top:8px}
 .install b{color:var(--ink)}
 @media (max-width:860px){ .input,select.input,textarea.input,.search,#chatIn{font-size:16px} }
 @media (display-mode: standalone){ .only-browser{display:none!important} }
+.native .only-browser,.native .web-only,.native canvas.wave{display:none!important}
 @media (max-width:480px){ .features{grid-template-columns:1fr} .hide-sm{display:none} }
 @media print{
   header.top,.no-print,.tabs{display:none!important}
@@ -276,7 +277,7 @@ audio{width:100%;margin-top:8px}
       <button class="btn sm" onclick="shareWA()">💬 WhatsApp</button>
       <button class="btn sm" onclick="exportDoc()">📄 Word</button>
       <button class="btn sm" onclick="exportMd()">⬇️ MD</button>
-      <button class="btn sm" onclick="window.print()">🖨️ PDF</button>
+      <button class="btn sm web-only" onclick="window.print()">🖨️ PDF</button>
       <button class="btn sm danger" onclick="deleteNote()">🗑️</button>
     </div>
   </div>
@@ -346,7 +347,12 @@ function toast(msg,ms=2600){const t=document.createElement('div');t.className='t
 const fmtTime=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 const fmtDate=t=>new Date(t).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const wc=s=>(s.trim().match(/\S+/g)||[]).length;
-function download(name,content,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+async function download(name,content,type){
+  if(IS_NATIVE||(/iphone|ipad/i.test(navigator.userAgent)&&navigator.canShare)){
+    try{ const f=new File([content],name,{type}); if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:name}); return; } }catch(e){ if(e.name==='AbortError') return; }
+  }
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
 
 /* ---------- routing ---------- */
 let current=null;
@@ -375,7 +381,28 @@ async function renderList(){
 /* ---------- recording ---------- */
 let isRecording=false, mediaRec=null, chunks=[], audioBlob=null, stream=null, recog=null, startTs=0, timerInt=null, finalText='', audioCtx=null, analyser=null, raf=null, elapsed=0;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SR) $('srWarn').textContent='⚠️ Browser ini tidak mendukung transkripsi live. Audio tetap direkam; gunakan Chrome/Edge, atau upload file audio untuk ditranskrip via Whisper.';
+/* Aplikasi iOS (Capacitor): pakai pengenalan suara native iOS lewat plugin SpeechRecognition */
+const CAP=window.Capacitor, IS_NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
+const NSR=(method,opts)=>CAP.nativePromise('SpeechRecognition',method,opts||{});
+let nativeSeg='', nativeActive=false, nativeListeners=[];
+const commitSeg=()=>{const t=nativeSeg.trim();if(t)finalText+=t.charAt(0).toUpperCase()+t.slice(1)+(/[.?!]$/.test(t)?' ':'. ');nativeSeg=''};
+async function startNativeRec(){
+  try{ const p=await NSR('requestPermissions'); if(p.speechRecognition!=='granted'){toast('Izinkan Mikrofon & Pengenalan Ucapan di Pengaturan iPhone › NotaRapat.',5000);return false} }
+  catch(e){ toast('Pengenalan suara tidak tersedia: '+(e.message||e)); return false; }
+  nativeListeners.forEach(l=>l.remove()); nativeListeners=[
+    CAP.addListener('SpeechRecognition','partialResults',d=>{ if(!nativeActive)return; nativeSeg=(d.matches&&d.matches[0])||''; renderTranscript(nativeSeg); }),
+    CAP.addListener('SpeechRecognition','listeningState',d=>{
+      if(d.status==='started'){nativeActive=true;return}
+      if(!nativeActive)return; nativeActive=false; commitSeg(); renderTranscript();
+      // iOS mengakhiri sesi setelah jeda / ~1 menit: lanjutkan otomatis selama masih merekam
+      if(isRecording) setTimeout(()=>isRecording&&nativeStartSession(),250);
+    })];
+  await nativeStartSession(); return true;
+}
+function nativeStartSession(){ return NSR('start',{language:$('lang').value,partialResults:true,popup:false,maxResults:1}).catch(()=>{ if(isRecording) setTimeout(()=>isRecording&&nativeStartSession(),1000); }); }
+async function stopNativeRec(){ nativeActive=false; commitSeg(); try{await NSR('stop')}catch{} }
+if(IS_NATIVE){ document.documentElement.classList.add('native'); }
+else if(!SR) $('srWarn').textContent='⚠️ Browser ini tidak mendukung transkripsi live. Audio tetap direkam; gunakan Chrome/Edge, atau upload file audio untuk ditranskrip via Whisper.';
 
 function setSrc(s){
   document.querySelectorAll('#srcTabs .tab').forEach(t=>t.classList.toggle('active',t.dataset.src===s));
@@ -391,6 +418,16 @@ $('transcript').addEventListener('input',()=>{if(!isRecording){finalText=$('tran
 
 async function toggleRec(){ isRecording?stopRec():startRec(); }
 async function startRec(){
+  if(IS_NATIVE){
+    finalText=$('transcript').innerText.trim(); if(finalText) finalText+='\n';
+    isRecording=true;
+    if(!(await startNativeRec())){ isRecording=false; return; }
+    startTs=Date.now()-elapsed*1000;
+    $('recBtn').classList.add('on'); $('recIcon').innerHTML='<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>';
+    $('recStatus').textContent='Mendengarkan… tekan untuk berhenti';
+    timerInt=setInterval(()=>{elapsed=(Date.now()-startTs)/1000;$('timer').textContent=fmtTime(elapsed)},250);
+    return;
+  }
   try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
   catch(e){ toast('Izin mikrofon ditolak atau tidak tersedia.'); return; }
   finalText=$('transcript').innerText.trim(); if(finalText) finalText+='\n';
@@ -414,6 +451,7 @@ function startSR(){
 }
 function stopRec(){
   isRecording=false; clearInterval(timerInt); cancelAnimationFrame(raf);
+  if(IS_NATIVE) stopNativeRec();
   try{recog&&recog.stop()}catch{} recog=null;
   if(mediaRec&&mediaRec.state!=='inactive') mediaRec.stop();
   stream&&stream.getTracks().forEach(t=>t.stop());
@@ -593,7 +631,7 @@ function toWhatsApp(){
   return `*NOTULEN: ${n.title}*\n_${fmtDate(n.created)}_\n\n*Ringkasan*\n${m.ringkasan||'-'}\n\n*Keputusan*\n${L(m.keputusan)}\n\n*Action Items*\n${(m.action_items||[]).map((a,i)=>`${i+1}. ${a.tugas} — *${a.pic}* (${a.tenggat})`).join('\n')||'-'}`;
 }
 async function copyMinutes(){try{await navigator.clipboard.writeText(toMarkdown());toast('Notulen disalin 📋')}catch{toast('Gagal menyalin')}}
-function shareWA(){window.open('https://wa.me/?text='+encodeURIComponent(toWhatsApp()),'_blank')}
+function shareWA(){const u='https://wa.me/?text='+encodeURIComponent(toWhatsApp());if(IS_NATIVE)location.href=u;else window.open(u,'_blank')}
 const slug=()=>current.title.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')||'notulen';
 function exportMd(){download(slug()+'.md',toMarkdown(),'text/markdown')}
 function exportDoc(){
@@ -638,7 +676,7 @@ $('installBtn').onclick=async()=>{
   if(deferredPrompt){ deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; $('installBox').classList.add('hidden'); }
   else if(isIOS){ $('installText').innerHTML='Di Safari: ketuk tombol <b>Bagikan</b> <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> lalu pilih <b>Tambah ke Layar Utama</b>.'; $('installBtn').classList.add('hidden'); }
 };
-if(isIOS && !isStandalone) showInstall();
+if(isIOS && !isStandalone && !IS_NATIVE) showInstall();
 
 window.addEventListener('beforeunload',e=>{if(isRecording){e.preventDefault();e.returnValue=''}});
 openDB().then(()=>go(new URLSearchParams(location.search).get('action')==='record'?'record':'home')).catch(()=>toast('Penyimpanan browser tidak tersedia.'));

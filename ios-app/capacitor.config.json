@@ -1,0 +1,10 @@
+{
+  "appId": "id.notarapat.app",
+  "appName": "NotaRapat",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#f6f7fb",
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}
