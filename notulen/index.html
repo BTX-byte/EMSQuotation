@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NotaRapat AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f7fb; --card:#ffffff; --ink:#151a2d; --muted:#626a85; --line:#e4e7f0;
+  --brand:#4f46e5; --brand-2:#7c3aed; --brand-soft:#eef0ff; --ok:#059669; --warn:#d97706; --bad:#dc2626;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px rgba(16,24,40,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1120; --card:#161a2e; --ink:#eef0f8; --muted:#9aa2bd; --line:#262b45;
+    --brand:#818cf8; --brand-2:#a78bfa; --brand-soft:#1f2442; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1120; --card:#161a2e; --ink:#eef0f8; --muted:#9aa2bd; --line:#262b45;
+  --brand:#818cf8; --brand-2:#a78bfa; --brand-soft:#1f2442; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:15px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--brand)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:12px;height:62px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;cursor:pointer}
+.logo .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand-2));display:grid;place-items:center;color:#fff}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--card);padding:9px 14px;border-radius:10px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:.15s}
+.btn:hover{border-color:var(--brand)}
+.btn.primary{background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;border:0}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--bad)}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sm{padding:6px 10px;font-size:13px}
+header.top .btn{white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+h1,h2,h3{line-height:1.25;margin:0}
+.hero{padding:40px 0 18px;display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:center}
+.hero h1{font-size:clamp(28px,4.4vw,44px);font-weight:800;letter-spacing:-.02em}
+.hero h1 span{background:linear-gradient(135deg,var(--brand),var(--brand-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);font-size:17px;margin:14px 0 22px}
+.hero .actions{display:flex;flex-wrap:wrap;gap:10px}
+.hero-visual{padding:20px}
+.hero-visual .line{height:10px;border-radius:6px;background:var(--line);margin:9px 0}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand)}
+.features{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0 30px}
+.feature{padding:16px}
+.feature .ic{font-size:22px}
+.feature h3{font-size:15px;margin:8px 0 4px}
+.feature p{margin:0;color:var(--muted);font-size:13.5px}
+.section-head{display:flex;align-items:center;gap:12px;margin:10px 0 14px;flex-wrap:wrap}
+.section-head h2{font-size:20px}
+.search{flex:1;min-width:180px;max-width:320px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:40px}
+.note{padding:16px;cursor:pointer;transition:.15s}
+.note:hover{border-color:var(--brand);transform:translateY(-1px)}
+.note h3{font-size:16px;margin-bottom:6px}
+.note .meta{font-size:12.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+.note p{font-size:13.5px;color:var(--muted);margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.empty{padding:36px;text-align:center;color:var(--muted);grid-column:1/-1}
+/* recorder */
+.rec-layout{display:grid;grid-template-columns:360px 1fr;gap:16px;padding:22px 0 40px}
+.panel{padding:18px}
+.panel h3{font-size:15px;margin-bottom:10px}
+label.f{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+.input,select.input,textarea.input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea.input{min-height:120px;resize:vertical}
+.recbtn{width:96px;height:96px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(135deg,#ef4444,#db2777);color:#fff;display:grid;place-items:center;margin:18px auto 10px;box-shadow:0 10px 30px rgba(239,68,68,.35)}
+.recbtn.on{animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}70%{box-shadow:0 0 0 22px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+.timer{text-align:center;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+canvas.wave{width:100%;height:56px;display:block;margin-top:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--muted);cursor:pointer;font-size:14px}
+.drop.over{border-color:var(--brand);background:var(--brand-soft)}
+.transcript{min-height:320px;max-height:60vh;overflow:auto;white-space:pre-wrap;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);outline:none}
+.interim{color:var(--muted)}
+.transcript:empty::before{content:attr(data-placeholder);color:var(--muted)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tab{padding:10px 14px;border:0;background:none;cursor:pointer;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tab.active{color:var(--brand);border-color:var(--brand)}
+/* detail */
+.detail-head{padding:22px 0 8px;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.detail-head h1{font-size:clamp(22px,3vw,30px);font-weight:800;flex:1;min-width:220px}
+.minutes h2{font-size:16px;margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+.minutes ul{margin:0;padding-left:20px}
+.minutes li{margin:4px 0}
+.ai-table{width:100%;border-collapse:collapse;font-size:14px}
+.ai-table th,.ai-table td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.ai-table th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.ai-table input[type=checkbox]{width:17px;height:17px;accent-color:var(--brand)}
+.done td{text-decoration:line-through;color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-weight:600}
+.chat{display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow:auto;padding:4px}
+.msg{padding:10px 14px;border-radius:14px;max-width:85%;white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff}
+.msg.ai{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+.spinner{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:100;max-width:calc(100% - 32px)}
+dialog{border:0;border-radius:16px;padding:0;background:var(--card);color:var(--ink);width:min(520px,calc(100% - 32px));box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(10,12,25,.5)}
+.dlg{padding:20px}
+.hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.banner{padding:12px 14px;border-radius:12px;background:var(--brand-soft);color:var(--ink);font-size:14px;margin:12px 0}
+audio{width:100%;margin-top:8px}
+@media (max-width:860px){
+  .hero{grid-template-columns:1fr;padding-top:24px}
+  .hero-visual{display:none}
+  .features{grid-template-columns:1fr 1fr}
+  .rec-layout{grid-template-columns:1fr}
+}
+@media (max-width:480px){ .features{grid-template-columns:1fr} .hide-sm{display:none} }
+@media print{
+  header.top,.no-print,.tabs{display:none!important}
+  body{background:#fff;color:#000}
+  .card{box-shadow:none;border:0}
+  [data-tabpanel]{display:block!important}
+  [data-tabpanel="chat"],[data-tabpanel="transcript"]{display:none!important}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="logo" onclick="go('home')"><div class="mark">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>
+    </div>NotaRapat<span class="muted hide-sm" style="font-weight:600">&nbsp;AI</span></div>
+    <div class="spacer"></div>
+    <button class="btn ghost" onclick="openSettings()" title="Pengaturan">⚙️<span class="hide-sm">Pengaturan</span></button>
+    <button class="btn primary" onclick="go('record')">＋ <span>Rekam Baru</span></button>
+  </div>
+</header>
+
+<!-- HOME -->
+<main id="view-home" class="wrap">
+  <section class="hero">
+    <div>
+      <span class="pill">✨ Notulen otomatis dengan AI</span>
+      <h1 style="margin-top:12px">Rekaman rapat numpuk? <span>Biar AI yang bikin notulennya.</span></h1>
+      <p>Rekam rapat, kuliah, atau wawancara langsung dari browser. Dapatkan transkrip, ringkasan, keputusan, dan daftar tugas (action items) dalam hitungan detik.</p>
+      <div class="actions">
+        <button class="btn primary" onclick="go('record')">🎙️ Mulai Rekam</button>
+        <button class="btn" onclick="go('record','upload')">📁 Upload Audio / Transkrip</button>
+      </div>
+    </div>
+    <div class="card hero-visual">
+      <div class="row" style="justify-content:space-between"><b>Rapat Mingguan Tim Marketing</b><span class="pill">AI</span></div>
+      <div class="muted" style="font-size:12px;margin:4px 0 10px">Ringkasan</div>
+      <div class="line" style="width:95%"></div><div class="line" style="width:80%"></div><div class="line" style="width:88%"></div>
+      <div class="muted" style="font-size:12px;margin:14px 0 6px">Action Items</div>
+      <div class="row" style="font-size:13px">☑️ Finalisasi materi iklan — <b>Rina</b> · Jumat</div>
+      <div class="row" style="font-size:13px;margin-top:6px">⬜ Kirim laporan budget — <b>Andi</b> · Senin</div>
+    </div>
+  </section>
+  <section class="features">
+    <div class="card feature"><div class="ic">🎙️</div><h3>Rekam & transkrip live</h3><p>Transkripsi real-time Bahasa Indonesia & Inggris langsung di browser.</p></div>
+    <div class="card feature"><div class="ic">🧠</div><h3>Notulen otomatis</h3><p>Ringkasan, poin pembahasan, keputusan, dan tugas lengkap dengan PIC.</p></div>
+    <div class="card feature"><div class="ic">💬</div><h3>Tanya rekaman</h3><p>"Apa keputusan soal budget?" — tanyakan apa saja tentang rapatmu.</p></div>
+    <div class="card feature"><div class="ic">📤</div><h3>Ekspor & bagikan</h3><p>Salin, unduh Word/Markdown, cetak PDF, atau kirim ke WhatsApp.</p></div>
+  </section>
+  <div class="section-head">
+    <h2>Notulen Saya</h2>
+    <div class="spacer"></div>
+    <input class="search" id="search" placeholder="Cari notulen…" oninput="renderList()">
+  </div>
+  <section class="list" id="list"></section>
+</main>
+
+<!-- RECORD -->
+<main id="view-record" class="wrap hidden">
+  <div class="rec-layout">
+    <div class="card panel">
+      <div class="tabs" id="srcTabs">
+        <button class="tab active" data-src="mic" onclick="setSrc('mic')">🎙️ Rekam</button>
+        <button class="tab" data-src="upload" onclick="setSrc('upload')">📁 Upload</button>
+      </div>
+      <div id="src-mic">
+        <button class="recbtn" id="recBtn" onclick="toggleRec()" aria-label="Mulai rekam">
+          <svg id="recIcon" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>
+        </button>
+        <div class="timer" id="timer">00:00</div>
+        <div class="muted" id="recStatus" style="text-align:center;font-size:13px">Tekan untuk mulai merekam</div>
+        <canvas class="wave" id="wave"></canvas>
+        <div class="hint" id="srWarn"></div>
+      </div>
+      <div id="src-upload" class="hidden">
+        <div class="drop" id="drop" onclick="document.getElementById('fileIn').click()">
+          <div style="font-size:26px">📁</div>
+          <b>Pilih atau seret file ke sini</b><br>
+          Audio (mp3, m4a, wav, webm, ogg) atau teks (.txt, .vtt, .srt)
+        </div>
+        <input type="file" id="fileIn" class="hidden" accept="audio/*,video/*,.txt,.vtt,.srt,.md" onchange="handleFile(this.files[0])">
+        <div class="hint">Transkripsi file audio memakai Whisper via Groq atau OpenAI (isi API key di Pengaturan). File teks/transkrip Zoom & Meet langsung bisa dipakai.</div>
+      </div>
+      <audio id="recAudio" controls class="hidden"></audio>
+      <label class="f">Judul</label>
+      <input class="input" id="title" placeholder="mis. Rapat Mingguan Tim Sales">
+      <label class="f">Jenis pertemuan</label>
+      <select class="input" id="template">
+        <option value="rapat">Rapat umum / internal</option>
+        <option value="klien">Meeting klien / sales</option>
+        <option value="kuliah">Kuliah / seminar / webinar</option>
+        <option value="wawancara">Wawancara / interview</option>
+        <option value="daily">Daily standup</option>
+      </select>
+      <label class="f">Bahasa audio</label>
+      <select class="input" id="lang">
+        <option value="id-ID">Bahasa Indonesia</option>
+        <option value="en-US">English</option>
+        <option value="jv-ID">Bahasa Jawa</option>
+        <option value="su-ID">Bahasa Sunda</option>
+      </select>
+      <label class="f">Peserta (opsional)</label>
+      <input class="input" id="participants" placeholder="Rina, Andi, Pak Budi">
+    </div>
+    <div class="card panel">
+      <div class="row" style="margin-bottom:10px">
+        <h3 style="margin:0">Transkrip</h3><div class="spacer"></div>
+        <span class="muted" style="font-size:12.5px" id="wordCount">0 kata</span>
+      </div>
+      <div class="transcript" id="transcript" contenteditable="true" spellcheck="false" data-placeholder="Transkrip akan muncul di sini saat Anda bicara. Anda juga bisa mengetik atau menempel transkrip."></div>
+      <div class="hint">Transkrip bisa diedit sebelum dibuatkan notulen.</div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" onclick="resetRecord()">Reset</button>
+        <div class="spacer"></div>
+        <button class="btn primary" id="genBtn" onclick="createNote()">✨ Buat Notulen</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- DETAIL -->
+<main id="view-detail" class="wrap hidden">
+  <div class="detail-head">
+    <div style="flex:1;min-width:220px">
+      <h1 id="dTitle" contenteditable="true" spellcheck="false" onblur="saveTitle()"></h1>
+      <div class="muted" id="dMeta" style="font-size:13.5px;margin-top:6px"></div>
+    </div>
+    <div class="row no-print">
+      <button class="btn sm" onclick="copyMinutes()">📋 Salin</button>
+      <button class="btn sm" onclick="shareWA()">💬 WhatsApp</button>
+      <button class="btn sm" onclick="exportDoc()">📄 Word</button>
+      <button class="btn sm" onclick="exportMd()">⬇️ MD</button>
+      <button class="btn sm" onclick="window.print()">🖨️ PDF</button>
+      <button class="btn sm danger" onclick="deleteNote()">🗑️</button>
+    </div>
+  </div>
+  <div class="card panel" style="margin-bottom:40px">
+    <div class="tabs">
+      <button class="tab active" data-tab="minutes" onclick="setTab('minutes')">📝 Notulen</button>
+      <button class="tab" data-tab="transcript" onclick="setTab('transcript')">🗒️ Transkrip</button>
+      <button class="tab" data-tab="chat" onclick="setTab('chat')">💬 Tanya AI</button>
+    </div>
+    <div data-tabpanel="minutes" class="minutes" id="minutes"></div>
+    <div data-tabpanel="transcript" class="hidden">
+      <audio id="dAudio" controls class="hidden"></audio>
+      <div class="transcript" id="dTranscript" contenteditable="true" spellcheck="false" style="margin-top:10px" onblur="saveTranscript()"></div>
+      <div class="row" style="margin-top:10px"><div class="spacer"></div><button class="btn sm" onclick="regenerate()">🔄 Buat ulang notulen dari transkrip</button></div>
+    </div>
+    <div data-tabpanel="chat" class="hidden">
+      <div class="chat" id="chat"></div>
+      <div class="row" style="margin-top:12px">
+        <input class="input" id="chatIn" style="flex:1" placeholder="Tanya tentang rapat ini… mis. Siapa yang bertanggung jawab soal laporan?" onkeydown="if(event.key==='Enter')askAI()">
+        <button class="btn primary" id="chatBtn" onclick="askAI()">Kirim</button>
+      </div>
+      <div class="chips" style="margin-top:10px" id="chatSuggest"></div>
+    </div>
+  </div>
+</main>
+
+<!-- SETTINGS -->
+<dialog id="settings">
+  <div class="dlg">
+    <div class="row"><h2 style="font-size:18px">Pengaturan</h2><div class="spacer"></div><button class="btn ghost" onclick="settings.close()">✕</button></div>
+    <label class="f">Claude API key (untuk notulen & tanya AI)</label>
+    <input class="input" type="password" id="sKey" placeholder="sk-ant-…" autocomplete="off">
+    <div class="hint">Dapatkan di console.anthropic.com. Disimpan hanya di browser ini.</div>
+    <label class="f">Model</label>
+    <select class="input" id="sModel">
+      <option value="claude-opus-5-5">Claude Opus 5.5 (kualitas terbaik)</option>
+      <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (cepat)</option>
+      <option value="claude-haiku-5-5">Claude Haiku 5.5 (paling hemat)</option>
+    </select>
+    <label class="f">Transkripsi file audio (opsional)</label>
+    <select class="input" id="sSttProv">
+      <option value="groq">Groq — Whisper large v3 (cepat & murah)</option>
+      <option value="openai">OpenAI — Whisper</option>
+    </select>
+    <input class="input" type="password" id="sSttKey" placeholder="API key Groq / OpenAI" style="margin-top:8px" autocomplete="off">
+    <div class="hint">Hanya dipakai saat upload file audio. Rekaman live memakai pengenalan suara bawaan browser (gratis, terbaik di Chrome/Edge).</div>
+    <div class="row" style="margin-top:18px"><div class="spacer"></div><button class="btn primary" onclick="saveSettings()">Simpan</button></div>
+  </div>
+</dialog>
+
+<script>
+/* ---------- storage (IndexedDB) ---------- */
+const DB_NAME='notarapat', STORE='notes';
+let db;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
+function tx(mode){return db.transaction(STORE,mode).objectStore(STORE)}
+const dbAll=()=>new Promise(r=>{const q=tx('readonly').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])});
+const dbGet=id=>new Promise(r=>{const q=tx('readonly').get(id);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});
+const dbPut=n=>new Promise(r=>{const q=tx('readwrite').put(n);q.onsuccess=()=>r();q.onerror=()=>r()});
+const dbDel=id=>new Promise(r=>{const q=tx('readwrite').delete(id);q.onsuccess=()=>r();q.onerror=()=>r()});
+const ls={get(k,d=''){try{return localStorage.getItem(k)??d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+
+/* ---------- utils ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg,ms=2600){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)}
+const fmtTime=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const fmtDate=t=>new Date(t).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const wc=s=>(s.trim().match(/\S+/g)||[]).length;
+function download(name,content,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+
+/* ---------- routing ---------- */
+let current=null;
+function go(view,arg){
+  ['home','record','detail'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==view));
+  window.scrollTo(0,0);
+  if(view==='home') renderList();
+  if(view==='record'){ if(!isRecording) setSrc(arg==='upload'?'upload':'mic'); }
+  if(view==='detail') openNote(arg);
+}
+
+/* ---------- list ---------- */
+async function renderList(){
+  const q=$('search').value.toLowerCase();
+  const notes=(await dbAll()).sort((a,b)=>b.created-a.created)
+    .filter(n=>!q||(n.title+' '+(n.minutes?.ringkasan||'')+' '+n.transcript).toLowerCase().includes(q));
+  $('list').innerHTML=notes.length?notes.map(n=>{
+    const open=(n.minutes?.action_items||[]).filter(a=>!a.done).length;
+    return `<div class="card note" onclick="go('detail','${n.id}')">
+      <h3>${esc(n.title)}</h3>
+      <div class="meta"><span>📅 ${fmtDate(n.created)}</span>${n.duration?`<span>⏱️ ${fmtTime(n.duration)}</span>`:''}${open?`<span>✅ ${open} tugas terbuka</span>`:''}</div>
+      <p>${esc(n.minutes?.ringkasan||n.transcript.slice(0,200))}</p></div>`}).join('')
+    :`<div class="card empty">${q?'Tidak ada notulen yang cocok.':'Belum ada notulen. Klik <b>Rekam Baru</b> untuk memulai rapat pertama Anda.'}</div>`;
+}
+
+/* ---------- recording ---------- */
+let isRecording=false, mediaRec=null, chunks=[], audioBlob=null, stream=null, recog=null, startTs=0, timerInt=null, finalText='', audioCtx=null, analyser=null, raf=null, elapsed=0;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR) $('srWarn').textContent='⚠️ Browser ini tidak mendukung transkripsi live. Audio tetap direkam; gunakan Chrome/Edge, atau upload file audio untuk ditranskrip via Whisper.';
+
+function setSrc(s){
+  document.querySelectorAll('#srcTabs .tab').forEach(t=>t.classList.toggle('active',t.dataset.src===s));
+  $('src-mic').classList.toggle('hidden',s!=='mic');$('src-upload').classList.toggle('hidden',s!=='upload');
+}
+function renderTranscript(interim=''){
+  const el=$('transcript');
+  el.innerHTML=esc(finalText)+(interim?`<span class="interim">${esc(interim)}</span>`:'');
+  el.scrollTop=el.scrollHeight;
+  $('wordCount').textContent=wc(finalText+interim)+' kata';
+}
+$('transcript').addEventListener('input',()=>{if(!isRecording){finalText=$('transcript').innerText;$('wordCount').textContent=wc(finalText)+' kata'}});
+
+async function toggleRec(){ isRecording?stopRec():startRec(); }
+async function startRec(){
+  try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
+  catch(e){ toast('Izin mikrofon ditolak atau tidak tersedia.'); return; }
+  finalText=$('transcript').innerText.trim(); if(finalText) finalText+='\n';
+  chunks=[]; mediaRec=new MediaRecorder(stream);
+  mediaRec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  mediaRec.onstop=()=>{audioBlob=new Blob(chunks,{type:mediaRec.mimeType||'audio/webm'});const a=$('recAudio');a.src=URL.createObjectURL(audioBlob);a.classList.remove('hidden')};
+  mediaRec.start(1000);
+  isRecording=true; startTs=Date.now()-elapsed*1000;
+  $('recBtn').classList.add('on'); $('recIcon').innerHTML='<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>';
+  $('recStatus').textContent='Merekam… tekan untuk berhenti';
+  timerInt=setInterval(()=>{elapsed=(Date.now()-startTs)/1000;$('timer').textContent=fmtTime(elapsed)},250);
+  drawWave(); startSR();
+}
+function startSR(){
+  if(!SR) return;
+  recog=new SR(); recog.lang=$('lang').value; recog.continuous=true; recog.interimResults=true;
+  recog.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal){const t=r[0].transcript.trim();if(t)finalText+=t.charAt(0).toUpperCase()+t.slice(1)+(/[.?!]$/.test(t)?' ':'. ')}else interim+=r[0].transcript}renderTranscript(interim)};
+  recog.onerror=e=>{if(e.error==='not-allowed')toast('Izin pengenalan suara ditolak.')};
+  recog.onend=()=>{ if(isRecording) try{recog.start()}catch{} }; // auto-restart saat jeda panjang
+  try{recog.start()}catch{}
+}
+function stopRec(){
+  isRecording=false; clearInterval(timerInt); cancelAnimationFrame(raf);
+  try{recog&&recog.stop()}catch{} recog=null;
+  if(mediaRec&&mediaRec.state!=='inactive') mediaRec.stop();
+  stream&&stream.getTracks().forEach(t=>t.stop());
+  audioCtx&&audioCtx.close(); audioCtx=null;
+  $('recBtn').classList.remove('on'); $('recIcon').innerHTML='<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>';
+  $('recStatus').textContent='Rekaman dijeda — tekan untuk melanjutkan'; renderTranscript();
+}
+function drawWave(){
+  audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  analyser=audioCtx.createAnalyser(); analyser.fftSize=256;
+  audioCtx.createMediaStreamSource(stream).connect(analyser);
+  const c=$('wave'),g=c.getContext('2d'),data=new Uint8Array(analyser.frequencyBinCount);
+  const color=getComputedStyle(document.documentElement).getPropertyValue('--brand').trim();
+  (function loop(){
+    raf=requestAnimationFrame(loop);
+    c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;
+    analyser.getByteFrequencyData(data); g.clearRect(0,0,c.width,c.height); g.fillStyle=color;
+    const n=48,w=c.width/n;
+    for(let i=0;i<n;i++){const v=data[i*2]/255;const h=Math.max(3*devicePixelRatio,v*c.height);g.fillRect(i*w+w*.2,(c.height-h)/2,w*.6,h)}
+  })();
+}
+function resetRecord(){
+  if(isRecording) stopRec();
+  finalText='';audioBlob=null;elapsed=0;$('timer').textContent='00:00';renderTranscript();
+  $('recAudio').classList.add('hidden');$('title').value='';$('participants').value='';
+  $('recStatus').textContent='Tekan untuk mulai merekam';
+}
+
+/* ---------- upload ---------- */
+const drop=$('drop');
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>e.dataTransfer.files[0]&&handleFile(e.dataTransfer.files[0]));
+
+async function handleFile(f){
+  if(!f) return;
+  if(!$('title').value) $('title').value=f.name.replace(/\.[^.]+$/,'');
+  if(/\.(txt|vtt|srt|md)$/i.test(f.name)||f.type.startsWith('text')){
+    let t=await f.text();
+    if(/\.(vtt|srt)$/i.test(f.name)) t=t.replace(/^WEBVTT.*$/m,'').replace(/^\d+\s*$/gm,'').replace(/^[\d:.,]+ --> [\d:.,]+.*$/gm,'').replace(/\n{2,}/g,'\n').trim();
+    finalText=t; renderTranscript(); toast('Transkrip dimuat.'); return;
+  }
+  audioBlob=f; const a=$('recAudio'); a.src=URL.createObjectURL(f); a.classList.remove('hidden');
+  const key=ls.get('nr_stt_key'), prov=ls.get('nr_stt_prov','groq');
+  if(!key){ toast('Isi API key transkripsi (Groq/OpenAI) di Pengaturan untuk mentranskrip audio.',4000); openSettings(); return; }
+  if(f.size>25*1024*1024){ toast('File lebih dari 25 MB. Kompres/potong audio terlebih dahulu.',4000); return; }
+  a.onloadedmetadata=()=>{elapsed=a.duration||0;$('timer').textContent=fmtTime(elapsed)};
+  $('wordCount').innerHTML='<span class="spinner"></span> Mentranskrip…';
+  $('transcript').innerHTML='<span class="interim">Sedang mentranskrip audio, mohon tunggu…</span>';
+  try{
+    const fd=new FormData(); fd.append('file',f);
+    fd.append('model',prov==='groq'?'whisper-large-v3':'whisper-1');
+    fd.append('language',$('lang').value.split('-')[0]); fd.append('response_format','json');
+    const url=prov==='groq'?'https://api.groq.com/openai/v1/audio/transcriptions':'https://api.openai.com/v1/audio/transcriptions';
+    const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+key},body:fd});
+    const j=await r.json(); if(!r.ok) throw new Error(j.error?.message||r.statusText);
+    finalText=j.text.trim(); renderTranscript(); toast('Transkripsi selesai ✅');
+  }catch(e){ finalText=''; renderTranscript(); toast('Gagal transkripsi: '+e.message,5000); }
+}
+
+/* ---------- Claude API ---------- */
+const TEMPLATE_HINT={
+  rapat:'rapat internal organisasi/perusahaan',
+  klien:'meeting dengan klien/prospek; tekankan kebutuhan klien, keberatan, harga, dan langkah tindak lanjut penjualan',
+  kuliah:'kuliah/seminar/webinar; poin pembahasan berisi materi utama dan konsep penting, action_items berisi tugas/PR bila ada',
+  wawancara:'wawancara; poin pembahasan berisi pertanyaan dan jawaban penting narasumber',
+  daily:'daily standup; poin pembahasan per orang: yang dikerjakan kemarin, rencana hari ini, hambatan'
+};
+const MINUTES_SCHEMA={type:'object',additionalProperties:false,
+  required:['judul','ringkasan','peserta','topik','poin_pembahasan','keputusan','action_items','pertanyaan_terbuka'],
+  properties:{
+    judul:{type:'string'},
+    ringkasan:{type:'string'},
+    peserta:{type:'array',items:{type:'string'}},
+    topik:{type:'array',items:{type:'string'}},
+    poin_pembahasan:{type:'array',items:{type:'object',additionalProperties:false,required:['judul','detail'],properties:{judul:{type:'string'},detail:{type:'array',items:{type:'string'}}}}},
+    keputusan:{type:'array',items:{type:'string'}},
+    action_items:{type:'array',items:{type:'object',additionalProperties:false,required:['tugas','pic','tenggat'],properties:{tugas:{type:'string'},pic:{type:'string'},tenggat:{type:'string'}}}},
+    pertanyaan_terbuka:{type:'array',items:{type:'string'}}
+  }};
+
+async function claude(body){
+  const key=ls.get('nr_key'); if(!key){openSettings();throw new Error('Isi Claude API key di Pengaturan terlebih dahulu.')}
+  const model=ls.get('nr_model','claude-opus-5-5');
+  const headers={'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'};
+  const payload={model,max_tokens:16000,...body};
+  if(model!=='claude-haiku-5-5'){ headers['anthropic-beta']='server-side-fallback-2026-07-01'; payload.fallbacks='default'; }
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers,body:JSON.stringify(payload)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error?.message||`HTTP ${r.status}`);
+  if(j.stop_reason==='refusal') throw new Error('Permintaan ditolak oleh model.');
+  if(j.stop_reason==='max_tokens') throw new Error('Jawaban terpotong (transkrip terlalu panjang).');
+  return j.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+}
+
+async function summarize(n){
+  const today=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const sys=`Anda adalah notulis profesional berbahasa Indonesia. Dari transkrip, susun notulen yang akurat, ringkas, dan rapi dalam Bahasa Indonesia baku (meski transkrip berbahasa lain).
+Aturan:
+- Hanya gunakan informasi dari transkrip; jangan mengarang nama, angka, atau tanggal.
+- Transkrip berasal dari pengenalan suara otomatis dan mungkin mengandung salah dengar; perbaiki secara wajar sesuai konteks.
+- ringkasan: 3–5 kalimat. judul: singkat & deskriptif.
+- pic: nama penanggung jawab, atau "Belum ditentukan". tenggat: tanggal/waktu yang disebut (konversi "Jumat depan" relatif terhadap tanggal rapat), atau "-".
+- Kosongkan array jika memang tidak ada isinya.
+Jenis pertemuan: ${TEMPLATE_HINT[n.template]||TEMPLATE_HINT.rapat}.`;
+  const user=`Tanggal rapat: ${today}\nJudul sementara: ${n.title}\nPeserta yang diketahui: ${n.participants||'-'}\n\n<transkrip>\n${n.transcript}\n</transkrip>`;
+  const txt=await claude({system:sys,output_config:{effort:'medium',format:{type:'json_schema',schema:MINUTES_SCHEMA}},messages:[{role:'user',content:user}]});
+  return JSON.parse(txt);
+}
+
+async function createNote(){
+  if(isRecording) stopRec();
+  await new Promise(r=>setTimeout(r,300));
+  const transcript=(finalText||$('transcript').innerText).trim();
+  if(wc(transcript)<5){ toast('Transkrip masih kosong atau terlalu pendek.'); return; }
+  const n={id:'n'+Date.now(),created:Date.now(),title:$('title').value.trim()||'Rapat '+fmtDate(Date.now()),
+    template:$('template').value,participants:$('participants').value.trim(),transcript,duration:Math.round(elapsed),audio:audioBlob||null,minutes:null,chat:[]};
+  const b=$('genBtn'); b.disabled=true; b.innerHTML='<span class="spinner"></span> Menyusun notulen…';
+  try{
+    n.minutes=await summarize(n);
+    if(!$('title').value.trim()&&n.minutes.judul) n.title=n.minutes.judul;
+    (n.minutes.action_items||[]).forEach(a=>a.done=false);
+  }catch(e){ toast('Notulen belum dibuat: '+e.message,5000); }
+  await dbPut(n); b.disabled=false; b.innerHTML='✨ Buat Notulen';
+  resetRecord(); go('detail',n.id);
+}
+
+/* ---------- detail ---------- */
+async function openNote(id){
+  current=await dbGet(id); if(!current){go('home');return}
+  $('dTitle').textContent=current.title;
+  $('dMeta').textContent=`📅 ${fmtDate(current.created)}${current.duration?' · ⏱️ '+fmtTime(current.duration):''} · ${wc(current.transcript)} kata`;
+  $('dTranscript').innerText=current.transcript;
+  const a=$('dAudio'); if(current.audio){a.src=URL.createObjectURL(current.audio);a.classList.remove('hidden')}else a.classList.add('hidden');
+  renderMinutes(); renderChat(); setTab('minutes');
+}
+function setTab(t){
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+  document.querySelectorAll('[data-tabpanel]').forEach(p=>p.classList.toggle('hidden',p.dataset.tabpanel!==t));
+}
+function renderMinutes(){
+  const m=current.minutes, el=$('minutes');
+  if(!m){ el.innerHTML=`<div class="banner">Notulen belum dibuat. Pastikan Claude API key sudah diisi di Pengaturan.</div><button class="btn primary" onclick="regenerate()">✨ Buat Notulen Sekarang</button>`; return; }
+  const list=a=>a?.length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<div class="muted">—</div>';
+  el.innerHTML=`
+    ${m.topik?.length?`<div class="chips" style="margin-bottom:6px">${m.topik.map(t=>`<span class="chip">#${esc(t)}</span>`).join('')}</div>`:''}
+    <h2>📌 Ringkasan</h2><p style="margin:0">${esc(m.ringkasan)}</p>
+    ${m.peserta?.length?`<h2>👥 Peserta</h2><p style="margin:0">${m.peserta.map(esc).join(', ')}</p>`:''}
+    <h2>🗂️ Poin Pembahasan</h2>
+    ${m.poin_pembahasan?.length?m.poin_pembahasan.map(p=>`<div style="margin:8px 0"><b>${esc(p.judul)}</b>${list(p.detail)}</div>`).join(''):'<div class="muted">—</div>'}
+    <h2>✅ Keputusan</h2>${list(m.keputusan)}
+    <h2>🎯 Action Items</h2>
+    ${m.action_items?.length?`<div style="overflow-x:auto"><table class="ai-table"><thead><tr><th></th><th>Tugas</th><th>PIC</th><th>Tenggat</th></tr></thead><tbody>
+      ${m.action_items.map((a,i)=>`<tr class="${a.done?'done':''}"><td><input type="checkbox" ${a.done?'checked':''} onchange="toggleItem(${i},this.checked)"></td><td>${esc(a.tugas)}</td><td>${esc(a.pic)}</td><td>${esc(a.tenggat)}</td></tr>`).join('')}
+    </tbody></table></div>`:'<div class="muted">—</div>'}
+    ${m.pertanyaan_terbuka?.length?`<h2>❓ Pertanyaan Terbuka</h2>${list(m.pertanyaan_terbuka)}`:''}`;
+}
+async function toggleItem(i,v){current.minutes.action_items[i].done=v;await dbPut(current);renderMinutes()}
+async function saveTitle(){const t=$('dTitle').textContent.trim();if(t&&current&&t!==current.title){current.title=t;await dbPut(current)}}
+async function saveTranscript(){const t=$('dTranscript').innerText.trim();if(current&&t!==current.transcript){current.transcript=t;await dbPut(current);toast('Transkrip disimpan')}}
+async function regenerate(){
+  await saveTranscript();
+  $('minutes').innerHTML='<div class="banner"><span class="spinner"></span>&nbsp; AI sedang menyusun notulen…</div>'; setTab('minutes');
+  try{ const m=await summarize(current); (m.action_items||[]).forEach(a=>a.done=false); current.minutes=m; await dbPut(current); }
+  catch(e){ toast('Gagal: '+e.message,5000); }
+  renderMinutes();
+}
+async function deleteNote(){ if(!confirm('Hapus notulen ini?'))return; await dbDel(current.id); toast('Notulen dihapus'); go('home'); }
+
+/* ---------- export ---------- */
+function toMarkdown(){
+  const n=current,m=n.minutes||{};const L=a=>(a||[]).map(x=>`- ${x}`).join('\n')||'-';
+  return `# ${n.title}\n${fmtDate(n.created)}\n\n## Ringkasan\n${m.ringkasan||'-'}\n\n## Peserta\n${(m.peserta||[]).join(', ')||'-'}\n\n## Poin Pembahasan\n${(m.poin_pembahasan||[]).map(p=>`### ${p.judul}\n${L(p.detail)}`).join('\n\n')||'-'}\n\n## Keputusan\n${L(m.keputusan)}\n\n## Action Items\n${(m.action_items||[]).map(a=>`- [${a.done?'x':' '}] ${a.tugas} — PIC: ${a.pic} — Tenggat: ${a.tenggat}`).join('\n')||'-'}\n${m.pertanyaan_terbuka?.length?`\n## Pertanyaan Terbuka\n${L(m.pertanyaan_terbuka)}\n`:''}`;
+}
+function toWhatsApp(){
+  const n=current,m=n.minutes||{};const L=a=>(a||[]).map(x=>`• ${x}`).join('\n')||'-';
+  return `*NOTULEN: ${n.title}*\n_${fmtDate(n.created)}_\n\n*Ringkasan*\n${m.ringkasan||'-'}\n\n*Keputusan*\n${L(m.keputusan)}\n\n*Action Items*\n${(m.action_items||[]).map((a,i)=>`${i+1}. ${a.tugas} — *${a.pic}* (${a.tenggat})`).join('\n')||'-'}`;
+}
+async function copyMinutes(){try{await navigator.clipboard.writeText(toMarkdown());toast('Notulen disalin 📋')}catch{toast('Gagal menyalin')}}
+function shareWA(){window.open('https://wa.me/?text='+encodeURIComponent(toWhatsApp()),'_blank')}
+const slug=()=>current.title.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')||'notulen';
+function exportMd(){download(slug()+'.md',toMarkdown(),'text/markdown')}
+function exportDoc(){
+  const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial;font-size:11pt}h1{font-size:18pt}h2{font-size:13pt;color:#4f46e5;margin-top:14pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4pt;text-align:left}</style></head><body>
+  <h1>${esc(current.title)}</h1><p>${fmtDate(current.created)}</p>${$('minutes').innerHTML.replace(/<input[^>]*checked[^>]*>/g,'☑').replace(/<input[^>]*>/g,'☐')}</body></html>`;
+  download(slug()+'.doc',html,'application/msword');
+}
+
+/* ---------- chat ---------- */
+const SUGGEST=['Apa saja keputusan utama?','Siapa yang paling banyak berbicara?','Buatkan email follow-up untuk peserta','Apa risiko yang dibahas?'];
+function renderChat(){
+  $('chat').innerHTML=(current.chat||[]).map(c=>`<div class="msg ${c.role==='user'?'me':'ai'}">${esc(c.content)}</div>`).join('')||'<div class="muted" style="text-align:center;padding:20px">Tanyakan apa saja tentang rapat ini.</div>';
+  $('chatSuggest').innerHTML=SUGGEST.map(s=>`<button class="chip" style="border:0;cursor:pointer" onclick="$('chatIn').value=this.textContent;askAI()">${s}</button>`).join('');
+  $('chat').scrollTop=$('chat').scrollHeight;
+}
+async function askAI(){
+  const q=$('chatIn').value.trim(); if(!q)return;
+  current.chat=current.chat||[]; current.chat.push({role:'user',content:q}); $('chatIn').value=''; renderChat();
+  const btn=$('chatBtn'); btn.disabled=true; btn.innerHTML='<span class="spinner"></span>';
+  try{
+    const sys=`Anda asisten yang menjawab pertanyaan tentang sebuah rapat berdasarkan transkripnya. Jawab dalam Bahasa Indonesia, ringkas dan langsung. Jika informasi tidak ada di transkrip, katakan dengan jujur. Jangan gunakan format markdown berlebihan.\n\nJudul: ${current.title}\n<transkrip>\n${current.transcript}\n</transkrip>`;
+    const ans=await claude({system:[{type:'text',text:sys,cache_control:{type:'ephemeral'}}],output_config:{effort:'low'},messages:current.chat.map(c=>({role:c.role,content:c.content}))});
+    current.chat.push({role:'assistant',content:ans.trim()});
+  }catch(e){ current.chat.pop(); toast('Gagal: '+e.message,5000); }
+  await dbPut(current); btn.disabled=false; btn.textContent='Kirim'; renderChat();
+}
+
+/* ---------- settings ---------- */
+function openSettings(){$('sKey').value=ls.get('nr_key');$('sModel').value=ls.get('nr_model','claude-opus-5-5');$('sSttProv').value=ls.get('nr_stt_prov','groq');$('sSttKey').value=ls.get('nr_stt_key');$('settings').showModal()}
+function saveSettings(){ls.set('nr_key',$('sKey').value.trim());ls.set('nr_model',$('sModel').value);ls.set('nr_stt_prov',$('sSttProv').value);ls.set('nr_stt_key',$('sSttKey').value.trim());$('settings').close();toast('Pengaturan disimpan ✅')}
+
+window.addEventListener('beforeunload',e=>{if(isRecording){e.preventDefault();e.returnValue=''}});
+openDB().then(()=>go('home')).catch(()=>toast('Penyimpanan browser tidak tersedia.'));
+</script>
+</body>
+</html>
