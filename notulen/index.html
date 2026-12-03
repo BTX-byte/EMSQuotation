@@ -37,7 +37,7 @@ body{-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--brand)}
 .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
-header.top{position:sticky;top:0;padding-top:env(safe-area-inset-top);z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header.top{position:sticky;top:0;padding-top:env(safe-area-inset-top);z-index:20;background:var(--bg);background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 header.top .wrap{display:flex;align-items:center;gap:12px;height:62px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;cursor:pointer}
 .logo .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand-2));display:grid;place-items:center;color:#fff}
@@ -121,6 +121,9 @@ canvas.wave{width:100%;height:56px;display:block;margin-top:10px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:100;max-width:calc(100% - 32px)}
 dialog{border:0;border-radius:16px;padding:0;background:var(--card);color:var(--ink);width:min(520px,calc(100% - 32px));box-shadow:var(--shadow)}
 dialog::backdrop{background:rgba(10,12,25,.5)}
+dialog.fallback[open]{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:90;max-height:90vh;overflow:auto}
+.dlg-backdrop{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;background:rgba(10,12,25,.5);z-index:89}
+.stt-badge{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--brand-soft);color:var(--brand)}
 .dlg{padding:20px}
 .hint{font-size:12.5px;color:var(--muted);margin-top:4px}
 .banner{padding:12px 14px;border-radius:12px;background:var(--brand-soft);color:var(--ink);font-size:14px;margin:12px 0}
@@ -229,6 +232,7 @@ audio{width:100%;margin-top:8px}
         <div class="hint">Transkripsi file audio memakai Whisper via Groq atau OpenAI (isi API key di Pengaturan). File teks/transkrip Zoom & Meet langsung bisa dipakai.</div>
       </div>
       <audio id="recAudio" controls class="hidden"></audio>
+      <button class="btn sm hidden" id="sttFullBtn" style="margin-top:8px;width:100%;justify-content:center" onclick="transcribeFull()">📝 Transkrip ulang seluruh rekaman (Whisper)</button>
       <label class="f">Judul</label>
       <input class="input" id="title" placeholder="mis. Rapat Mingguan Tim Sales">
       <label class="f">Jenis pertemuan</label>
@@ -251,7 +255,7 @@ audio{width:100%;margin-top:8px}
     </div>
     <div class="card panel">
       <div class="row" style="margin-bottom:10px">
-        <h3 style="margin:0">Transkrip</h3><div class="spacer"></div>
+        <h3 style="margin:0">Transkrip</h3><span class="stt-badge" id="sttBadge"></span><div class="spacer"></div>
         <span class="muted" style="font-size:12.5px" id="wordCount">0 kata</span>
       </div>
       <div class="transcript" id="transcript" contenteditable="true" spellcheck="false" data-placeholder="Transkrip akan muncul di sini saat Anda bicara. Anda juga bisa mengetik atau menempel transkrip."></div>
@@ -307,7 +311,7 @@ audio{width:100%;margin-top:8px}
 <!-- SETTINGS -->
 <dialog id="settings">
   <div class="dlg">
-    <div class="row"><h2 style="font-size:18px">Pengaturan</h2><div class="spacer"></div><button class="btn ghost" onclick="settings.close()">✕</button></div>
+    <div class="row"><h2 style="font-size:18px">Pengaturan</h2><div class="spacer"></div><button class="btn ghost" onclick="closeDialog($('settings'))">✕</button></div>
     <label class="f">Claude API key (untuk notulen & tanya AI)</label>
     <input class="input" type="password" id="sKey" placeholder="sk-ant-…" autocomplete="off">
     <div class="hint">Dapatkan di console.anthropic.com. Disimpan hanya di browser ini.</div>
@@ -317,13 +321,19 @@ audio{width:100%;margin-top:8px}
       <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (cepat)</option>
       <option value="claude-haiku-5-5">Claude Haiku 5.5 (paling hemat)</option>
     </select>
-    <label class="f">Transkripsi file audio (opsional)</label>
+    <label class="f">Mode transkripsi saat merekam</label>
+    <select class="input" id="sSttMode">
+      <option value="auto">Otomatis (pengenalan suara browser bila ada, selain itu Whisper)</option>
+      <option value="browser">Pengenalan suara browser (gratis, Chrome/Edge/Safari)</option>
+      <option value="whisper">Whisper bertahap (semua browser, lebih akurat, perlu API key di bawah)</option>
+    </select>
+    <label class="f">API key transkripsi Whisper</label>
     <select class="input" id="sSttProv">
       <option value="groq">Groq — Whisper large v3 (cepat & murah)</option>
       <option value="openai">OpenAI — Whisper</option>
     </select>
     <input class="input" type="password" id="sSttKey" placeholder="API key Groq / OpenAI" style="margin-top:8px" autocomplete="off">
-    <div class="hint">Hanya dipakai saat upload file audio. Rekaman live memakai pengenalan suara bawaan browser (gratis, terbaik di Chrome/Edge).</div>
+    <div class="hint">Dipakai untuk upload file audio dan untuk mode Whisper. Wajib di browser tanpa pengenalan suara (mis. Firefox). Groq punya kuota gratis: console.groq.com.</div>
     <div class="row" style="margin-top:18px"><div class="spacer"></div><button class="btn primary" onclick="saveSettings()">Simpan</button></div>
   </div>
 </dialog>
@@ -332,8 +342,14 @@ audio{width:100%;margin-top:8px}
 /* ---------- storage (IndexedDB) ---------- */
 const DB_NAME='notarapat', STORE='notes';
 let db;
-function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
-function tx(mode){return db.transaction(STORE,mode).objectStore(STORE)}
+function openDB(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('no idb'));const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
+const memStore=new Map(); let memMode=false; // dipakai bila IndexedDB tidak tersedia (mis. mode private)
+function tx(mode){
+  if(memMode) return {
+    getAll(){return fakeReq([...memStore.values()])}, get(id){return fakeReq(memStore.get(id))},
+    put(n){memStore.set(n.id,n);return fakeReq()}, delete(id){memStore.delete(id);return fakeReq()}};
+  return db.transaction(STORE,mode).objectStore(STORE)}
+function fakeReq(result){const q={result};setTimeout(()=>q.onsuccess&&q.onsuccess());return q}
 const dbAll=()=>new Promise(r=>{const q=tx('readonly').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])});
 const dbGet=id=>new Promise(r=>{const q=tx('readonly').get(id);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});
 const dbPut=n=>new Promise(r=>{const q=tx('readwrite').put(n);q.onsuccess=()=>r();q.onerror=()=>r()});
@@ -402,7 +418,55 @@ async function startNativeRec(){
 function nativeStartSession(){ return NSR('start',{language:$('lang').value,partialResults:true,popup:false,maxResults:1}).catch(()=>{ if(isRecording) setTimeout(()=>isRecording&&nativeStartSession(),1000); }); }
 async function stopNativeRec(){ nativeActive=false; commitSeg(); try{await NSR('stop')}catch{} }
 if(IS_NATIVE){ document.documentElement.classList.add('native'); }
-else if(!SR) $('srWarn').textContent='⚠️ Browser ini tidak mendukung transkripsi live. Audio tetap direkam; gunakan Chrome/Edge, atau upload file audio untuk ditranskrip via Whisper.';
+
+/* Mode transkripsi: 'browser' (Web Speech API) atau 'whisper' (potongan audio → Whisper) */
+const CAN_RECORD=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+function sttMode(){ const m=ls.get('nr_stt_mode','auto'); if(m==='whisper') return 'whisper'; if(m==='browser'&&SR) return 'browser'; return SR?'browser':'whisper'; }
+function updateSttUI(){
+  if(IS_NATIVE){ $('sttBadge').textContent='Live · iOS'; return; }
+  const m=sttMode(), key=!!ls.get('nr_stt_key');
+  $('sttBadge').textContent=m==='browser'?'Live · browser':'Whisper bertahap';
+  let w='';
+  if(!CAN_RECORD) w='⚠️ Browser ini tidak bisa merekam audio. Gunakan tab Upload, atau buka di Chrome, Edge, Firefox, atau Safari versi terbaru.';
+  else if(m==='whisper'&&!key) w='ℹ️ Browser ini tidak punya pengenalan suara bawaan. Isi API key Whisper (Groq/OpenAI) di ⚙️ Pengaturan agar transkrip muncul. Tanpa key, audio tetap direkam.';
+  else if(m==='whisper') w='Transkrip muncul bertahap setiap ±15 detik.';
+  $('srWarn').textContent=w;
+  $('sttFullBtn').classList.toggle('hidden',!(audioBlob&&key&&!isRecording));
+}
+
+const SEG_MS=15000; let levelInt=null, segRec=null, segTimer=null, segPeak=0, sttChain=Promise.resolve(), sttPending=0;
+function pickMime(){ if(!window.MediaRecorder||!MediaRecorder.isTypeSupported) return '';
+  return ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||''; }
+function newRecorder(){ const m=pickMime(); return m?new MediaRecorder(stream,{mimeType:m}):new MediaRecorder(stream); }
+function showPending(){ if(sttPending>0) $('wordCount').innerHTML='<span class="spinner"></span> '+sttPending+' bagian ditranskrip…'; else $('wordCount').textContent=wc(finalText)+' kata'; }
+function startSegment(){
+  if(!isRecording||!stream) return;
+  const rec=newRecorder(), parts=[]; segRec=rec; segPeak=0;
+  rec.ondataavailable=e=>e.data&&e.data.size&&parts.push(e.data);
+  rec.onstop=()=>{
+    const quiet=(rec.peak!=null?rec.peak:segPeak)<6, blob=new Blob(parts,{type:rec.mimeType||(parts[0]&&parts[0].type)||'audio/webm'});
+    if(!quiet&&blob.size>2000&&ls.get('nr_stt_key')) queueWhisper(blob);
+  };
+  rec.start();
+  segTimer=setTimeout(()=>{ rec.peak=segPeak; if(rec.state!=='inactive') rec.stop(); startSegment(); },SEG_MS);
+}
+function queueWhisper(blob){
+  sttPending++; showPending();
+  sttChain=sttChain.then(async()=>{
+    try{ const t=await whisper(blob,finalText); if(t&&!HALLU.test(t)){ finalText+=(finalText&&!/\s$/.test(finalText)?' ':'')+t; } }
+    catch(e){ toast('Transkripsi gagal: '+e.message,5000); }
+    sttPending--; renderTranscript(); showPending();
+  });
+}
+async function transcribeFull(){
+  if(!audioBlob) return;
+  if(audioBlob.size>25*1024*1024){ toast('Rekaman lebih dari 25 MB; terlalu besar untuk ditranskrip sekaligus.',5000); return; }
+  if(wc(finalText)>0&&!confirm('Ganti transkrip sekarang dengan hasil transkripsi seluruh rekaman?')) return;
+  const b=$('sttFullBtn'); b.disabled=true; b.innerHTML='<span class="spinner"></span> Mentranskrip seluruh rekaman…';
+  try{ finalText=await whisper(audioBlob); renderTranscript(); toast('Transkripsi selesai ✅'); }
+  catch(e){ toast('Gagal transkripsi: '+e.message,5000); }
+  b.disabled=false; b.innerHTML='📝 Transkrip ulang seluruh rekaman (Whisper)';
+}
 
 function setSrc(s){
   document.querySelectorAll('#srcTabs .tab').forEach(t=>t.classList.toggle('active',t.dataset.src===s));
@@ -428,18 +492,20 @@ async function startRec(){
     timerInt=setInterval(()=>{elapsed=(Date.now()-startTs)/1000;$('timer').textContent=fmtTime(elapsed)},250);
     return;
   }
+  if(!CAN_RECORD){ toast('Browser ini tidak mendukung perekaman. Gunakan tab Upload.',5000); setSrc('upload'); return; }
   try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
-  catch(e){ toast('Izin mikrofon ditolak atau tidak tersedia.'); return; }
+  catch(e){ toast(location.protocol==='http:'&&location.hostname!=='localhost'?'Mikrofon butuh koneksi https://.':'Izin mikrofon ditolak atau tidak tersedia.',5000); return; }
   finalText=$('transcript').innerText.trim(); if(finalText) finalText+='\n';
-  chunks=[]; mediaRec=new MediaRecorder(stream);
+  chunks=[]; mediaRec=newRecorder();
   mediaRec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-  mediaRec.onstop=()=>{audioBlob=new Blob(chunks,{type:mediaRec.mimeType||'audio/webm'});const a=$('recAudio');a.src=URL.createObjectURL(audioBlob);a.classList.remove('hidden')};
+  mediaRec.onstop=()=>{audioBlob=new Blob(chunks,{type:mediaRec.mimeType||(chunks[0]&&chunks[0].type)||'audio/webm'});const a=$('recAudio');a.src=URL.createObjectURL(audioBlob);a.classList.remove('hidden');updateSttUI()};
   mediaRec.start(1000);
   isRecording=true; startTs=Date.now()-elapsed*1000;
   $('recBtn').classList.add('on'); $('recIcon').innerHTML='<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>';
   $('recStatus').textContent='Merekam… tekan untuk berhenti';
   timerInt=setInterval(()=>{elapsed=(Date.now()-startTs)/1000;$('timer').textContent=fmtTime(elapsed)},250);
-  drawWave(); startSR();
+  updateSttUI(); drawWave();
+  if(sttMode()==='browser') startSR(); else startSegment();
 }
 function startSR(){
   if(!SR) return;
@@ -453,17 +519,23 @@ function stopRec(){
   isRecording=false; clearInterval(timerInt); cancelAnimationFrame(raf);
   if(IS_NATIVE) stopNativeRec();
   try{recog&&recog.stop()}catch{} recog=null;
+  clearTimeout(segTimer); if(segRec&&segRec.state!=='inactive'){ segRec.peak=segPeak; segRec.stop(); } segRec=null;
   if(mediaRec&&mediaRec.state!=='inactive') mediaRec.stop();
   stream&&stream.getTracks().forEach(t=>t.stop());
-  audioCtx&&audioCtx.close(); audioCtx=null;
+  clearInterval(levelInt); audioCtx&&audioCtx.close(); audioCtx=null; analyser=null;
   $('recBtn').classList.remove('on'); $('recIcon').innerHTML='<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>';
   $('recStatus').textContent='Rekaman dijeda — tekan untuk melanjutkan'; renderTranscript();
 }
 function drawWave(){
-  audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC){ segPeak=255; return; }
+  audioCtx=new AC();
   analyser=audioCtx.createAnalyser(); analyser.fftSize=256;
   audioCtx.createMediaStreamSource(stream).connect(analyser);
+  try{ audioCtx.resume&&audioCtx.resume(); }catch{}
   const c=$('wave'),g=c.getContext('2d'),data=new Uint8Array(analyser.frequencyBinCount);
+  // Ukur level suara dengan timer (tetap jalan saat tab di latar belakang, tidak seperti animasi)
+  const lv=new Uint8Array(analyser.frequencyBinCount);
+  clearInterval(levelInt); levelInt=setInterval(()=>{ if(!analyser) return; analyser.getByteFrequencyData(lv); let sum=0; for(let i=0;i<lv.length;i++) sum+=lv[i]; segPeak=Math.max(segPeak,sum/lv.length); },200);
   const color=getComputedStyle(document.documentElement).getPropertyValue('--brand').trim();
   (function loop(){
     raf=requestAnimationFrame(loop);
@@ -477,8 +549,26 @@ function resetRecord(){
   if(isRecording) stopRec();
   finalText='';audioBlob=null;elapsed=0;$('timer').textContent='00:00';renderTranscript();
   $('recAudio').classList.add('hidden');$('title').value='';$('participants').value='';
-  $('recStatus').textContent='Tekan untuk mulai merekam';
+  $('recStatus').textContent='Tekan untuk mulai merekam'; updateSttUI();
 }
+
+/* ---------- Whisper (Groq / OpenAI) ---------- */
+const EXT={'audio/webm':'webm','video/webm':'webm','audio/ogg':'ogg','audio/mp4':'mp4','video/mp4':'mp4','audio/mpeg':'mp3','audio/wav':'wav','audio/x-m4a':'m4a','audio/aac':'m4a'};
+const fileNameFor=b=>b.name||('rekaman.'+(EXT[(b.type||'').split(';')[0]]||'webm'));
+async function whisper(blob,prompt){
+  const key=ls.get('nr_stt_key'), prov=ls.get('nr_stt_prov','groq');
+  if(!key) throw new Error('API key transkripsi (Groq/OpenAI) belum diisi di Pengaturan.');
+  const fd=new FormData(); fd.append('file',blob,fileNameFor(blob));
+  fd.append('model',prov==='groq'?'whisper-large-v3':'whisper-1');
+  fd.append('language',$('lang').value.split('-')[0]); fd.append('response_format','json');
+  if(prompt) fd.append('prompt',prompt.slice(-200));
+  const url=prov==='groq'?'https://api.groq.com/openai/v1/audio/transcriptions':'https://api.openai.com/v1/audio/transcriptions';
+  const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+key},body:fd});
+  const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error((j.error&&j.error.message)||r.statusText||('HTTP '+r.status));
+  return (j.text||'').trim();
+}
+// Whisper sering "berhalusinasi" kalimat penutup video saat audio hening
+const HALLU=/^(terima kasih( telah| sudah)? (menonton|menyaksikan)|thank(s| you) for watching|subtitle(s)? by|sampai jumpa di video|jangan lupa (like|subscribe)).{0,40}$/i;
 
 /* ---------- upload ---------- */
 const drop=$('drop');
@@ -495,20 +585,14 @@ async function handleFile(f){
     finalText=t; renderTranscript(); toast('Transkrip dimuat.'); return;
   }
   audioBlob=f; const a=$('recAudio'); a.src=URL.createObjectURL(f); a.classList.remove('hidden');
-  const key=ls.get('nr_stt_key'), prov=ls.get('nr_stt_prov','groq');
-  if(!key){ toast('Isi API key transkripsi (Groq/OpenAI) di Pengaturan untuk mentranskrip audio.',4000); openSettings(); return; }
+  updateSttUI();
+  if(!ls.get('nr_stt_key')){ toast('Isi API key transkripsi (Groq/OpenAI) di Pengaturan untuk mentranskrip audio.',4000); openSettings(); return; }
   if(f.size>25*1024*1024){ toast('File lebih dari 25 MB. Kompres/potong audio terlebih dahulu.',4000); return; }
   a.onloadedmetadata=()=>{elapsed=a.duration||0;$('timer').textContent=fmtTime(elapsed)};
   $('wordCount').innerHTML='<span class="spinner"></span> Mentranskrip…';
   $('transcript').innerHTML='<span class="interim">Sedang mentranskrip audio, mohon tunggu…</span>';
   try{
-    const fd=new FormData(); fd.append('file',f);
-    fd.append('model',prov==='groq'?'whisper-large-v3':'whisper-1');
-    fd.append('language',$('lang').value.split('-')[0]); fd.append('response_format','json');
-    const url=prov==='groq'?'https://api.groq.com/openai/v1/audio/transcriptions':'https://api.openai.com/v1/audio/transcriptions';
-    const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+key},body:fd});
-    const j=await r.json(); if(!r.ok) throw new Error(j.error?.message||r.statusText);
-    finalText=j.text.trim(); renderTranscript(); toast('Transkripsi selesai ✅');
+    finalText=await whisper(f); renderTranscript(); toast('Transkripsi selesai ✅');
   }catch(e){ finalText=''; renderTranscript(); toast('Gagal transkripsi: '+e.message,5000); }
 }
 
@@ -565,6 +649,7 @@ Jenis pertemuan: ${TEMPLATE_HINT[n.template]||TEMPLATE_HINT.rapat}.`;
 async function createNote(){
   if(isRecording) stopRec();
   await new Promise(r=>setTimeout(r,300));
+  if(sttPending>0){ const b=$('genBtn'); b.disabled=true; b.innerHTML='<span class="spinner"></span> Menunggu transkripsi…'; await sttChain; await new Promise(r=>setTimeout(r,50)); await sttChain; b.disabled=false; b.innerHTML='✨ Buat Notulen'; }
   const transcript=(finalText||$('transcript').innerText).trim();
   if(wc(transcript)<5){ toast('Transkrip masih kosong atau terlalu pendek.'); return; }
   const n={id:'n'+Date.now(),created:Date.now(),title:$('title').value.trim()||'Rapat '+fmtDate(Date.now()),
@@ -630,7 +715,12 @@ function toWhatsApp(){
   const n=current,m=n.minutes||{};const L=a=>(a||[]).map(x=>`• ${x}`).join('\n')||'-';
   return `*NOTULEN: ${n.title}*\n_${fmtDate(n.created)}_\n\n*Ringkasan*\n${m.ringkasan||'-'}\n\n*Keputusan*\n${L(m.keputusan)}\n\n*Action Items*\n${(m.action_items||[]).map((a,i)=>`${i+1}. ${a.tugas} — *${a.pic}* (${a.tenggat})`).join('\n')||'-'}`;
 }
-async function copyMinutes(){try{await navigator.clipboard.writeText(toMarkdown());toast('Notulen disalin 📋')}catch{toast('Gagal menyalin')}}
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }catch{}
+  const ta=document.createElement('textarea'); ta.value=t; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,t.length); let ok=false; try{ok=document.execCommand('copy')}catch{} ta.remove(); return ok;
+}
+async function copyMinutes(){toast(await copyText(toMarkdown())?'Notulen disalin 📋':'Gagal menyalin')}
 function shareWA(){const u='https://wa.me/?text='+encodeURIComponent(toWhatsApp());if(IS_NATIVE)location.href=u;else window.open(u,'_blank')}
 const slug=()=>current.title.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')||'notulen';
 function exportMd(){download(slug()+'.md',toMarkdown(),'text/markdown')}
@@ -660,8 +750,12 @@ async function askAI(){
 }
 
 /* ---------- settings ---------- */
-function openSettings(){$('sKey').value=ls.get('nr_key');$('sModel').value=ls.get('nr_model','claude-opus-5-5');$('sSttProv').value=ls.get('nr_stt_prov','groq');$('sSttKey').value=ls.get('nr_stt_key');$('settings').showModal()}
-function saveSettings(){ls.set('nr_key',$('sKey').value.trim());ls.set('nr_model',$('sModel').value);ls.set('nr_stt_prov',$('sSttProv').value);ls.set('nr_stt_key',$('sSttKey').value.trim());$('settings').close();toast('Pengaturan disimpan ✅')}
+function showDialog(d){ if(typeof d.showModal==='function') return d.showModal();
+  d.classList.add('fallback'); d.setAttribute('open',''); const b=document.createElement('div'); b.className='dlg-backdrop'; b.onclick=()=>closeDialog(d); d.before(b); }
+function closeDialog(d){ if(typeof d.close==='function'&&typeof d.showModal==='function') return d.close();
+  d.removeAttribute('open'); const b=d.previousElementSibling; if(b&&b.classList.contains('dlg-backdrop')) b.remove(); }
+function openSettings(){$('sKey').value=ls.get('nr_key');$('sModel').value=ls.get('nr_model','claude-opus-5-5');$('sSttProv').value=ls.get('nr_stt_prov','groq');$('sSttKey').value=ls.get('nr_stt_key');$('sSttMode').value=ls.get('nr_stt_mode','auto');showDialog($('settings'))}
+function saveSettings(){ls.set('nr_key',$('sKey').value.trim());ls.set('nr_model',$('sModel').value);ls.set('nr_stt_prov',$('sSttProv').value);ls.set('nr_stt_key',$('sSttKey').value.trim());ls.set('nr_stt_mode',$('sSttMode').value);closeDialog($('settings'));updateSttUI();toast('Pengaturan disimpan ✅')}
 
 /* ---------- PWA: offline + install ---------- */
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -679,7 +773,8 @@ $('installBtn').onclick=async()=>{
 if(isIOS && !isStandalone && !IS_NATIVE) showInstall();
 
 window.addEventListener('beforeunload',e=>{if(isRecording){e.preventDefault();e.returnValue=''}});
-openDB().then(()=>go(new URLSearchParams(location.search).get('action')==='record'?'record':'home')).catch(()=>toast('Penyimpanan browser tidak tersedia.'));
+updateSttUI();
+openDB().then(()=>go(new URLSearchParams(location.search).get('action')==='record'?'record':'home')).catch(()=>{memMode=true;go('home');toast('Penyimpanan browser diblokir (mode private?). Notulen hanya tersimpan sampai tab ditutup.',6000)});
 </script>
 </body>
 </html>
